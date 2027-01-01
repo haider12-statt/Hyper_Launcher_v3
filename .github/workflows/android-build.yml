@@ -68,7 +68,8 @@ jobs:
               */x86_64/*) expected='Advanced Micro Devices X86-64' ;;
               *) echo "ERROR: Unknown ABI directory: $lib" >&2; exit 1 ;;
             esac
-            if ! grep -Fq "Machine:                           $expected" /tmp/elf-header.txt; then
+            machine="$(awk -F: '/^[[:space:]]*Machine:/ {sub(/^[[:space:]]+/, "", $2); print $2; exit}' /tmp/elf-header.txt)"
+            if [ "$machine" != "$expected" ]; then
               echo "ERROR: Wrong ELF architecture for $lib (expected $expected)" >&2
               grep 'Machine:' /tmp/elf-header.txt >&2 || true
               exit 1
