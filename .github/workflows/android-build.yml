@@ -45,3 +45,12 @@ jobs:
 
       - name: Build fullDebug
         run: bash ./gradlew :Hyper_Launcher_v3:assembleFullDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hyper-Launcher-fullDebug
+          path: |
+            **/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
