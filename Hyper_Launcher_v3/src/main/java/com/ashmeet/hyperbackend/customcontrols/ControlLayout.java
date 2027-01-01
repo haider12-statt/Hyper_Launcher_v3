@@ -54,7 +54,7 @@ public class ControlLayout extends FrameLayout {
 	private List<ControlInterface> mButtons;
 	private boolean mModifiable = false;
 	private boolean mIsModified;
-	private boolean mControlVisible = false;
+	private boolean mControlVisible = true;
 
 	private float mButtonsOpacity = 1.0f;
 
