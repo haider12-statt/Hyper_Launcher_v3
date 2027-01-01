@@ -9,6 +9,8 @@ import android.view.View
 import android.view.KeyEvent
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
@@ -359,7 +361,10 @@ private fun EditControlContent(
                                         onDismissRequest = { expanded = false },
                                         title = { Text("Choose a key") },
                                         text = {
-                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(
+                                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
                                                 keyboardRows.forEach { row ->
                                                     Row(
                                                         modifier = Modifier.fillMaxWidth(),
