@@ -42,4 +42,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build fullDebug
-        run: ./gradlew :Hyper_Launcher_v3:assembleFullDebug --no-daemon --stacktrace
+        run: bash ./gradlew :Hyper_Launcher_v3:assembleFullDebug --no-daemon --stacktrace
