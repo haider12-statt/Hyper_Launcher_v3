@@ -54,7 +54,7 @@ public class ControlLayout extends FrameLayout {
 	private List<ControlInterface> mButtons;
 	private boolean mModifiable = false;
 	private boolean mIsModified;
-	private boolean mControlVisible = false;
+	private boolean mControlVisible = true;
 
 	private float mButtonsOpacity = 1.0f;
 
@@ -285,11 +285,16 @@ public class ControlLayout extends FrameLayout {
 	}
 
 	public void setModifiable(boolean isModifiable) {
-		if(!isModifiable && mModifiable){
+		boolean wasModifiable = mModifiable;
+		if(!isModifiable && wasModifiable){
 			removeEditWindow();
 		}
 		mModifiable = isModifiable;
 		updateButtonOpacity();
+		if (wasModifiable && !isModifiable) {
+			// Re-apply the in-game/menu visibility policy after editing.
+			setControlVisible(mControlVisible);
+		}
 	}
 
 	public boolean getModifiable(){
@@ -639,7 +644,10 @@ public class ControlLayout extends FrameLayout {
 		mButtonsOpacity = Math.clamp(LauncherPreferences.PREF_BUTTON_TRANSPARENCY / 100, 0, 1);
 		for(ControlInterface button : getButtonChildren()) {
 
-			if(mModifiable) button.setVisible(true);
+			if(mModifiable) {
+				// The editor must expose controls hidden in the current game/menu state.
+				button.getControlView().setVisibility(View.VISIBLE);
+			}
 			button.getControlView().setAlpha(mModifiable ? button.getProperties().opacity : mButtonsOpacity * button.getProperties().opacity);
 		}
 	}

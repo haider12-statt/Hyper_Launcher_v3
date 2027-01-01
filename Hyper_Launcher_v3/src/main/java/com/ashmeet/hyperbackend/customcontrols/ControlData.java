@@ -187,8 +187,20 @@ public class ControlData {
         return (float) builder.get().build().evaluate();
     }
 
+    // Keep old four-key layouts compatible while allowing larger simultaneous key chords.
+    public static final int MAX_KEYCODES = 8;
+
+    public void ensureKeycodeCapacity() {
+        if (keycodes == null) {
+            keycodes = inflateKeycodeArray(null);
+        } else if (keycodes.length < MAX_KEYCODES) {
+            keycodes = inflateKeycodeArray(keycodes);
+        }
+    }
+
     private static int[] inflateKeycodeArray(int[] keycodes) {
-        int[] inflatedArray = new int[]{KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_UNKNOWN};
+        int[] inflatedArray = new int[MAX_KEYCODES];
+        java.util.Arrays.fill(inflatedArray, KeyEvent.KEYCODE_UNKNOWN);
         if (keycodes != null) {
             System.arraycopy(keycodes, 0, inflatedArray, 0, Math.min(keycodes.length, inflatedArray.length));
         }

@@ -6,8 +6,11 @@ import com.ashmeet.hyperlauncher.components.HyperDropdownMenu
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.View
+import android.view.KeyEvent
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
@@ -327,45 +330,90 @@ private fun EditControlContent(
                         if (!isJoystick && !isDrawer) {
                             val specialArray = remember { ControlData.buildSpecialButtonArray() }
                             val keyNames = remember { KeycodeUtils.generateKeyName() }
-                            val allKeyNames = remember { specialArray + keyNames }
+                            val keyboardRows = remember {
+                                listOf(
+                                    listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+                                    "QWERTYUIOP".map { it.toString() },
+                                    "ASDFGHJKL".map { it.toString() },
+                                    "ZXCVBNM".map { it.toString() },
+                                    listOf("SHIFT_LEFT", "CTRL_LEFT", "ALT_LEFT", "SPACE", "ENTER", "BACK")
+                                )
+                            }
 
                             keycodes.forEachIndexed { index, keycode ->
                                 var expanded by remember { mutableStateOf(false) }
-                                val selectedIndex = if (keycode < 0) {
-                                    keycode + specialArray.size
+                                val currentName = if (keycode < 0) {
+                                    specialArray.getOrElse(keycode + specialArray.size) { "UNASSIGNED" }
                                 } else {
-                                    KeycodeUtils.getIndexByValue(keycode) + specialArray.size
+                                    KeyEvent.keyCodeToString(keycode).removePrefix("KEYCODE_")
                                 }
 
                                 DialogCard(position = CardPosition.SINGLE, useSurface = true, delayIndex = cardIndex++) {
-                                    Box {
-                                        DialogActionItem(
-                                            title = "Key ${index + 1}",
-                                            summary = allKeyNames.getOrElse(selectedIndex) { "" },
-                                            onClick = { expanded = true }
-                                        )
-                                        HyperDropdownMenu(
-                                            expanded = expanded,
-                                            onDismissRequest = { expanded = false }) {
-                                            allKeyNames.forEachIndexed { i, keyName ->
-                                                DropdownMenuItem(
-                                                    text = { Text(keyName) },
-                                                    onClick = {
-                                                        val newKeycode =
-                                                            if (i < specialArray.size) {
-                                                                i - specialArray.size
-                                                            } else {
-                                                                KeycodeUtils.getValueByIndex(i - specialArray.size)
+                                    DialogActionItem(
+                                        title = "Key ${index + 1}",
+                                        summary = currentName,
+                                        onClick = { expanded = true }
+                                    )
+                                }
+
+                                if (expanded) {
+                                    AlertDialog(
+                                        onDismissRequest = { expanded = false },
+                                        title = { Text("Choose a key") },
+                                        text = {
+                                            Column(
+                                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                keyboardRows.forEach { row ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                    ) {
+                                                        row.forEach { label ->
+                                                            val keyName = when (label) {
+                                                                "SHIFT_LEFT" -> "SHIFT_LEFT"
+                                                                "CTRL_LEFT" -> "CTRL_LEFT"
+                                                                "ALT_LEFT" -> "ALT_LEFT"
+                                                                "SPACE" -> "SPACE"
+                                                                "ENTER" -> "ENTER"
+                                                                "BACK" -> "BACK"
+                                                                else -> label
                                                             }
-                                                        properties.keycodes[index] = newKeycode
-                                                        keycodes = properties.keycodes.copyOf()
-                                                        button.updateProperties()
-                                                        expanded = false
+                                                            val keyIndex = keyNames.indexOf(keyName)
+                                                            if (keyIndex >= 0) {
+                                                                TextButton(
+                                                                    onClick = {
+                                                                        properties.keycodes[index] = KeycodeUtils.getValueByIndex(keyIndex)
+                                                                        keycodes = properties.keycodes.copyOf()
+                                                                        button.updateProperties()
+                                                                        expanded = false
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                ) { Text(if (label == "SHIFT_LEFT") "Shift" else if (label == "CTRL_LEFT") "Ctrl" else if (label == "ALT_LEFT") "Alt" else label) }
+                                                            } else {
+                                                                Spacer(modifier = Modifier.weight(1f))
+                                                            }
+                                                        }
                                                     }
-                                                )
+                                                }
+                                                Text("Special controls", style = MaterialTheme.typography.labelMedium)
+                                                specialArray.forEachIndexed { specialIndex, specialName ->
+                                                    TextButton(
+                                                        onClick = {
+                                                            properties.keycodes[index] = specialIndex - specialArray.size
+                                                            keycodes = properties.keycodes.copyOf()
+                                                            button.updateProperties()
+                                                            expanded = false
+                                                        }
+                                                    ) { Text(specialName.removePrefix("SPECIAL_")) }
+                                                }
                                             }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { expanded = false }) { Text("Close") }
                                         }
-                                    }
+                                    )
                                 }
                             }
                         }

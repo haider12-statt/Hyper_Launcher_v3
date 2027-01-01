@@ -96,6 +96,7 @@ public class ControlButton extends TextView implements ControlInterface {
 
     public void setProperties(ControlData properties, boolean changePos) {
         mProperties = properties;
+        if (mProperties != null) mProperties.ensureKeycodeCapacity();
         ControlInterface.super.setProperties(properties, changePos);
 
         mHasBitmap = HyperUtils.isValidString(mProperties.bitmapTag);
@@ -230,14 +231,23 @@ public class ControlButton extends TextView implements ControlInterface {
 
     public void sendKeyPresses(boolean isDown){
         setActivated(isDown);
-        for(int keycode : mProperties.keycodes){
-            if(keycode >= KeyEvent.KEYCODE_UNKNOWN){
-                CallbackBridge.setModifiers(keycode, isDown);
-                int modifiers = CallbackBridge.getCurrentMods();
-                PLATFORM.sendKeyEvent(keycode, isDown ? 1 : 0, modifiers);
-            }else{
-                Log.i("launcher", "sendSpecialKey("+keycode+","+isDown+")");
-                sendSpecialKey(keycode, isDown);
+        // Press modifiers first so the following key-down events carry the full chord.
+        // Release ordinary keys first, then modifiers, to avoid stuck modifier state.
+        for (int pass = 0; pass < 2; pass++) {
+            for (int keycode : mProperties.keycodes) {
+                if (keycode == KeyEvent.KEYCODE_UNKNOWN) continue;
+                boolean isModifier = keycode >= KeyEvent.KEYCODE_UNKNOWN && KeyEvent.isModifierKey(keycode);
+                boolean shouldSend = isDown ? (pass == 0 ? isModifier : !isModifier)
+                        : (pass == 0 ? !isModifier : isModifier);
+                if (!shouldSend) continue;
+                if(keycode >= KeyEvent.KEYCODE_UNKNOWN){
+                    CallbackBridge.setModifiers(keycode, isDown);
+                    int modifiers = CallbackBridge.getCurrentMods();
+                    PLATFORM.sendKeyEvent(keycode, isDown ? 1 : 0, modifiers);
+                }else{
+                    Log.i("launcher", "sendSpecialKey("+keycode+","+isDown+")");
+                    sendSpecialKey(keycode, isDown);
+                }
             }
         }
     }
