@@ -96,6 +96,7 @@ public class ControlButton extends TextView implements ControlInterface {
 
     public void setProperties(ControlData properties, boolean changePos) {
         mProperties = properties;
+        if (mProperties != null) mProperties.ensureKeycodeCapacity();
         ControlInterface.super.setProperties(properties, changePos);
 
         mHasBitmap = HyperUtils.isValidString(mProperties.bitmapTag);
